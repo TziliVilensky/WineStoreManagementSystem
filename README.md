@@ -1,48 +1,87 @@
-Wine Shop - Simple .NET project
+# Wine Store Management System
 
-Short description
+A desktop application for managing a wine store: customers, products, sales (promotions) and orders.
+Built with **C# and .NET 8** as a layered (three-tier) solution: a WinForms user interface, a business logic layer, and a data access layer with interchangeable implementations.
 
-- This repository is a small teaching project (Wine shop) implemented with multiple projects:
-  - `WinFormsUI` - Windows Forms UI for manager and cashier flows
-  - `BL` - Business Logic layer (BL)
-  - `DalList`, `DalXML` - two DAL implementations
-  - `DalFacade` - DAL factory and shared interfaces
-  - `BlTest`, `DalTest` - small test/demo consoles
+<!-- Add 2-3 screenshots here, e.g.: ![Order screen](docs/order-screen.png) -->
 
-Requirements
+## Features
 
-- .NET 8 SDK
-- Visual Studio 2022/2023 or `dotnet` CLI
+- Manage customers, products and sales (promotions)
+- Build an order: add and remove products, with quantity validation against the available stock
+- Automatic price calculation with promotions, including bundle deals (a set quantity at a special price, with the remaining units at the regular price)
+- Stock is updated when an order is completed
+- Two data storage options: in-memory and XML files
+- Dedicated exceptions for business-logic and data-access errors
 
-How to build
+## Architecture
 
-- From the repository root run:
-  - `dotnet build`
-- Open solution in Visual Studio if you prefer the IDE.
+The solution follows a three-tier structure. Each layer talks to the next one only through interfaces.
 
-How to run the UI
+```
+WinFormsUI  ──►  BL  ──►  DalFacade (IDal, ICrud<T>, DO models)  ◄──  DalList / DalXML
+ (UI layer)   (business     (data access contracts)                  (data access
+               logic)                                                  implementations)
+```
 
-- Start the `WinFormsUI` project (set as startup project in Visual Studio) or run:
-  - `dotnet run --project WinFormsUI\WinFormsUI.csproj`
+| Project | Responsibility |
+|---|---|
+| `WinFormsUI` | WinForms user interface. Works with the business layer through `IBl`. |
+| `BL` | Business logic, business objects (BO), BO ↔ DO conversion, order and promotion calculations. |
+| `DalFacade` | Data access contracts: `IDal`, `ICrud<T>`, the data objects (DO), the DAL factory and its configuration. |
+| `DalList` | In-memory data access implementation based on `List<T>`. |
+| `DalXML` | Data access implementation that stores data in XML files. |
+| `BlTest` | Console program for exercising the business layer, including an automatic scenario run. |
+| `DalTest` | Console program for exercising CRUD operations of the data layer. |
 
-Notes and recent changes
+### Design highlights
 
-- Terminology: all places that previously used the word "Promotion" were renamed to "Sale" in the UI to match the BL (`PromotionForm` -> `SaleForm`, `Promotions` tabs -> `Sales`, related control names updated). No business logic was changed.
+- **Separation of models:** business objects (`BO`) are separate from data objects (`DO`), with explicit conversion between them.
+- **Interfaces and abstraction:** `IBl` and `IDal` expose the layers, and a generic `ICrud<T>` defines the shared CRUD contract.
+- **Factory pattern:** `BlApi.Factory` and `DalApi.Factory` create the business and data layer instances. The DAL implementation is chosen from a configuration file and loaded with reflection.
+- **Singleton pattern:** the DAL implementations are exposed as single instances.
+- **LINQ and generics** for queries and filtering, and **XML** persistence using `XElement` and `XmlSerializer`.
 
-- There is a known compile error in `BL\BlImplementation\CustomerImplementation.cs` (duplicate `GetCustomerByParameter` definition). This existed in the BL project and is not caused by the promo->sale rename. To get a clean build you should fix the duplicate method (remove or merge the duplicate overload).
+## Getting Started
 
-- Many projects have nullable/warning messages from the compiler (nullability warnings). They do not block build in most cases but are worth cleaning gradually.
+**Prerequisites**
 
-Useful commands
+- Windows (WinForms)
+- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+- Visual Studio 2022 or later (recommended)
 
-- Build all projects: `dotnet build`
-- Run WinForms UI: `dotnet run --project WinFormsUI\WinFormsUI.csproj`
-- Run unit/demo projects: `dotnet run --project BlTest\BlTest.csproj` (or `DalTest`)
+**Run the application**
 
-If you want, I can:
-- fix the BL compile error now (remove/merge the duplicate method), or
-- run a repository-wide search and rename any remaining `Promotion` usages that were missed.
+1. Clone the repository.
+2. Open the `.sln` file in the repository root.
+3. Set `WinFormsUI` as the startup project and run it.
 
-Author
+**Choose the data layer**
 
-- Student project. Comments in code were adjusted to be short and student-friendly.
+The data access implementation is selected in `xml/dal-config.xml`:
+
+```xml
+<dal>list</dal>   <!-- "list" for in-memory, "xml" for XML files -->
+```
+
+## Testing
+
+The solution includes two console test programs:
+
+- `BlTest` runs the business layer interactively, and also has an automatic mode that walks through an order scenario: creating a product, a customer and a promotion, ordering a bundle, reducing and removing products, checking the price calculation, the stock update, and ordering more than the available stock.
+- `DalTest` exercises Create, Read, Update and Delete operations for customers, products and sales.
+
+## Known Limitations
+
+- The application is designed for a single user: there is no concurrency control (locking or transactions) around order completion and stock updates.
+- Testing is done with console programs, not with an automated unit testing framework.
+
+## Possible Improvements
+
+- Add automated unit tests (xUnit or NUnit) with a fake data layer.
+- Use constructor-based dependency injection instead of static factories.
+- Add transactional order completion, so a failed order does not leave partial stock updates.
+
+## Author
+
+**Tzili Wilensky** – Software Developer
